@@ -1,0 +1,240 @@
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local TeleportService = game:GetService("TeleportService")
+local RunService = game:GetService("RunService")
+local player = Players.LocalPlayer
+local mouse = player:GetMouse()
+local gui = Instance.new("ScreenGui", player.PlayerGui)
+gui.Name = "Universal AirOP Hub"
+gui.ResetOnSpawn = false
+local frame = Instance.new("Frame", gui)
+frame.Size = UDim2.fromScale(0.3,0.3)
+frame.Position = UDim2.fromScale(0.35,0.35)
+frame.BackgroundColor3 = Color3.fromRGB(20,20,20)
+frame.BorderSizePixel = 0
+Instance.new("UICorner", frame).CornerRadius = UDim.new(0,14)
+local topBar = Instance.new("Frame", frame)
+topBar.Size = UDim2.new(1,0,0,36)
+topBar.BackgroundColor3 = Color3.fromRGB(30,30,30)
+topBar.BorderSizePixel = 0
+Instance.new("UICorner", topBar).CornerRadius = UDim.new(0,14)
+local title = Instance.new("TextLabel", topBar)
+title.Size = UDim2.new(1,-40,1,0)
+title.Position = UDim2.new(0,10,0,0)
+title.Text = "Universal AirOP Hub"
+title.TextScaled = true
+title.BackgroundTransparency = 1
+title.TextColor3 = Color3.new(1,1,1)
+title.Font = Enum.Font.GothamBold
+local close = Instance.new("TextButton", topBar)
+close.Size = UDim2.new(0,36,1,0)
+close.Position = UDim2.new(1,-36,0,0)
+close.Text = "X"
+close.TextScaled = true
+close.Font = Enum.Font.GothamBold
+close.BackgroundColor3 = Color3.fromRGB(170,60,60)
+close.TextColor3 = Color3.new(1,1,1)
+close.BorderSizePixel = 0
+Instance.new("UICorner", close)
+local buttonsFrame = Instance.new("Frame", frame)
+buttonsFrame.Position = UDim2.new(0,0,0,40)
+buttonsFrame.Size = UDim2.new(1,0,1,-40)
+buttonsFrame.BackgroundTransparency = 1
+local grid = Instance.new("UIGridLayout", buttonsFrame)
+grid.CellSize = UDim2.fromScale(0.45,0.25)
+grid.CellPadding = UDim2.fromScale(0.05,0.05)
+local function makeBtn(t)
+	local b = Instance.new("TextButton")
+	b.Text = t
+	b.TextScaled = true
+	b.Font = Enum.Font.Gotham
+	b.BackgroundColor3 = Color3.fromRGB(35,35,35)
+	b.TextColor3 = Color3.new(1,1,1)
+	b.BorderSizePixel = 0
+	Instance.new("UICorner", b)
+	return b
+end
+local b1 = makeBtn("Click Teleport")
+local b2 = makeBtn("Fly")
+local b3 = makeBtn("Player ESP")
+local b4 = makeBtn("Speed / Jump")
+local b5 = makeBtn("Rejoin")
+local b6 = makeBtn("Toggle UI")
+b1.Parent,b2.Parent,b3.Parent,b4.Parent,b5.Parent,b6.Parent = buttonsFrame,buttonsFrame,buttonsFrame,buttonsFrame,buttonsFrame,buttonsFrame
+close.MouseButton1Click:Connect(function()
+	gui.Enabled = false
+end)
+local dragging,ds,sp
+topBar.InputBegan:Connect(function(i)
+	if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then
+		dragging=true ds=i.Position sp=frame.Position
+	end
+end)
+topBar.InputEnded:Connect(function(i)
+	if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then
+		dragging=false
+	end
+end)
+UserInputService.InputChanged:Connect(function(i)
+	if dragging and (i.UserInputType==Enum.UserInputType.MouseMovement or i.UserInputType==Enum.UserInputType.Touch) then
+		local d=i.Position-ds
+		frame.Position=UDim2.new(sp.X.Scale,sp.X.Offset+d.X,sp.Y.Scale,sp.Y.Offset+d.Y)
+	end
+end)
+b1.MouseButton1Click:Connect(function()
+	if player.Backpack:FindFirstChild("ClickTeleportTool") then
+		player.Backpack.ClickTeleportTool:Destroy()
+	end
+	local t=Instance.new("Tool",player.Backpack)
+	t.Name="ClickTeleportTool"
+	t.RequiresHandle=false
+	t.Activated:Connect(function()
+		if mouse.Target and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+			player.Character.HumanoidRootPart.CFrame=CFrame.new(mouse.Hit.Position+Vector3.new(0,3,0))
+		end
+	end)
+end)
+local flying=false
+local bv,bg,speedFly= nil,nil,50
+b2.MouseButton1Click:Connect(function()
+	local hrp=player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if not hrp then return end
+	flying=not flying
+	b2.Text=flying and "Unfly" or "Fly"
+	if flying then
+		bg=Instance.new("BodyGyro",hrp)
+		bg.MaxTorque=Vector3.new(9e9,9e9,9e9)
+		bg.P=9e4
+		bv=Instance.new("BodyVelocity",hrp)
+		bv.MaxForce=Vector3.new(9e9,9e9,9e9)
+		RunService:BindToRenderStep("Fly",0,function()
+			local cam=workspace.CurrentCamera
+			bv.Velocity=cam.CFrame.LookVector*speedFly
+			bg.CFrame=cam.CFrame
+		end)
+	else
+		RunService:UnbindFromRenderStep("Fly")
+		if bv then bv:Destroy() end
+		if bg then bg:Destroy() end
+	end
+end)
+local espOn=false
+local esp={}
+local function addESP(p)
+	if not p.Character then return end
+	if esp[p] then return end
+	local h=Instance.new("Highlight")
+	h.FillColor=Color3.fromRGB(0,255,0)
+	h.OutlineColor=Color3.fromRGB(0,255,0)
+	h.FillTransparency=0.5
+	h.Parent=p.Character
+	esp[p]=h
+end
+local function removeESP(p)
+	if esp[p] then
+		esp[p]:Destroy()
+		esp[p]=nil
+	end
+end
+b3.MouseButton1Click:Connect(function()
+	espOn=not espOn
+	for _,p in pairs(Players:GetPlayers()) do
+		if espOn then addESP(p) else removeESP(p) end
+	end
+end)
+for _,p in pairs(Players:GetPlayers()) do
+	p.CharacterAdded:Connect(function()
+		if espOn then addESP(p) end
+	end)
+end
+Players.PlayerAdded:Connect(function(p)
+	p.CharacterAdded:Connect(function()
+		if espOn then addESP(p) end
+	end)
+end)
+Players.PlayerRemoving:Connect(function(p)
+	removeESP(p)
+end)
+if espOn then addESP(player) end
+b5.MouseButton1Click:Connect(function()
+	if RunService:IsStudio() then
+		if player.Character then player.Character:BreakJoints() end
+	else
+		TeleportService:Teleport(game.PlaceId,player)
+	end
+end)
+b6.MouseButton1Click:Connect(function()
+	gui.Enabled=not gui.Enabled
+end)
+local sg=Instance.new("ScreenGui",player.PlayerGui)
+sg.Enabled=false
+local sf=Instance.new("Frame",sg)
+sf.Size=UDim2.fromScale(0.25,0.25)
+sf.Position=UDim2.fromScale(0.38,0.38)
+sf.BackgroundColor3=Color3.fromRGB(25,25,25)
+Instance.new("UICorner",sf)
+local tb=Instance.new("Frame",sf)
+tb.Size=UDim2.new(1,0,0,32)
+tb.BackgroundColor3=Color3.fromRGB(35,35,35)
+Instance.new("UICorner",tb)
+local x=Instance.new("TextButton",tb)
+x.Size=UDim2.new(0,32,1,0)
+x.Position=UDim2.new(1,-32,0,0)
+x.Text="X"
+x.TextScaled=true
+x.Font=Enum.Font.Gotham
+x.BackgroundColor3=Color3.fromRGB(170,60,60)
+x.TextColor3=Color3.new(1,1,1)
+Instance.new("UICorner",x)
+local dragging2,ds2,sp2
+tb.InputBegan:Connect(function(i)
+	if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then
+		dragging2=true ds2=i.Position sp2=sf.Position
+	end
+end)
+tb.InputEnded:Connect(function(i)
+	if i.UserInputType==Enum.UserInputType.MouseButton1 or i.UserInputType==Enum.UserInputType.Touch then
+		dragging2=false
+	end
+end)
+UserInputService.InputChanged:Connect(function(i)
+	if dragging2 and (i.UserInputType==Enum.UserInputType.MouseMovement or i.UserInputType==Enum.UserInputType.Touch) then
+		local d=i.Position-ds2
+		sf.Position=UDim2.new(sp2.X.Scale,sp2.X.Offset+d.X,sp2.Y.Scale,sp2.Y.Offset+d.Y)
+	end
+end)
+local function slider(y,text,cb)
+	local l=Instance.new("TextLabel",sf)
+	l.Position=UDim2.new(0.1,0,y,0)
+	l.Size=UDim2.new(0.8,0,0.15,0)
+	l.Text=text
+	l.TextScaled=true
+	l.BackgroundTransparency=1
+	l.TextColor3=Color3.new(1,1,1)
+	local s=Instance.new("TextBox",sf)
+	s.Position=UDim2.new(0.25,0,y+0.15,0)
+	s.Size=UDim2.new(0.5,0,0.15,0)
+	s.Text="50"
+	s.TextScaled=true
+	s.ClearTextOnFocus=false
+	s.FocusLost:Connect(function()
+		local v=tonumber(s.Text)
+		if v then cb(v) end
+	end)
+end
+slider(0.25,"Speed",function(v)
+	if player.Character and player.Character:FindFirstChild("Humanoid") then
+		player.Character.Humanoid.WalkSpeed=v
+	end
+end)
+slider(0.6,"Jump",function(v)
+	if player.Character and player.Character:FindFirstChild("Humanoid") then
+		player.Character.Humanoid.JumpPower=v
+	end
+end)
+b4.MouseButton1Click:Connect(function()
+	sg.Enabled=true
+end)
+x.MouseButton1Click:Connect(function()
+	sg.Enabled=false
+end)
